@@ -4,8 +4,11 @@ version = "0.1.0"
 description = "A basic AI agent with a sample stock lookup tool"
 requires-python = ">=3.10"
 dependencies = [
+    "fastapi>=0.162.5",
     "openai>=2",
+    "pydantic>=2.14.4",
     "python-dotenv>=1.2.4",
+    "uvicorn>=0.54.0",
 ]
 
 [dependency-groups]
