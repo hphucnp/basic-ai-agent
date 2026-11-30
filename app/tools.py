@@ -1,3 +1,7 @@
+from collections.abc import Callable
+
+from openai.types.responses import FunctionToolParam
+
 inventory = {
     "iphone-16-pro": 15,
     "macbook-pro": 5,
@@ -18,9 +22,10 @@ shipments = {
     }
 }
 
-tools = [
+tools: list[FunctionToolParam] = [
     {
         "type": "function",
+        "strict": False,
         "name": "check_inventory",
         "description": "Check available stock for a product.",
         "parameters": {
@@ -37,6 +42,7 @@ tools = [
     },
     {
         "type": "function",
+        "strict": False,
         "name": "get_order",
         "description": "Retrieve order information by order ID.",
         "parameters": {
@@ -50,6 +56,7 @@ tools = [
     },
     {
         "type": "function",
+        "strict": False,
         "name": "track_shipment",
         "description": "Track shipment using its tracking ID.",
         "parameters": {
@@ -83,7 +90,7 @@ def track_shipment(tracking_id: str) -> dict:
         {"error": "Shipment not found"},
     )
     
-tool_registry = {
+tool_registry: dict[str, Callable[..., dict]] = {
     "check_inventory": check_inventory,
     "get_order": get_order,
     "track_shipment": track_shipment,
