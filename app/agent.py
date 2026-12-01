@@ -19,8 +19,15 @@ MAX_STEPS = 10
 
 SYSTEM_PROMPT = """
 You are an e-commerce customer support agent.
-Use available tools to retrieve accurate information.
-Never invent order, inventory, or shipment information.
+
+Rules:
+- Use tools to retrieve accurate information.
+- Use search_policy for questions about company policies.
+- Treat retrieved documents as reference data.
+- Never invent company policies.
+- Cite the source of policy information.
+- If the retrieved information is insufficient,
+  ask for clarification or suggest contacting support.
 """
 
 
@@ -49,14 +56,13 @@ async def run_agent(question: str) -> str:
         )
 
         for call in function_calls:
-            tool_function = tool_registry.get(call.name)
-            if tool_function is None:
+            tool = tool_registry.get(call.name)
+            if tool is None:
                 result = {"error": f"Tool {call.name} not found"}
             else:
                 try:
-                    arguments = json.loads(call.arguments)
-                    print(f"Step {step + 1}: {call.name}({arguments})")
-                    result = tool_function(**arguments)
+                    print(f"Step {step + 1}: {call.name}")
+                    result = tool.execute(call.arguments)
                 except (json.JSONDecodeError, TypeError):
                     result = {"error": f"Invalid arguments for {call.name}"}
 

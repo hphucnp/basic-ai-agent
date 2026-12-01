@@ -1,6 +1,37 @@
+import json
 from collections.abc import Callable
+from dataclasses import dataclass
 
 from openai.types.responses import FunctionToolParam
+from pydantic import BaseModel, ConfigDict, Field
+
+from app.knowledge_base import search_policy
+
+
+@dataclass(frozen=True)
+class Tool:
+    name: str
+    description: str
+    parameters: dict[str, object]
+    handler: Callable[..., dict[str, object]]
+
+    def definition(self) -> FunctionToolParam:
+        return {
+            "type": "function",
+            "name": self.name,
+            "description": self.description,
+            "parameters": self.parameters,
+            "strict": False,
+        }
+
+    def execute(self, arguments: str) -> dict[str, object]:
+        return self.handler(**json.loads(arguments))
+
+
+class PolicyArguments(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    query: str = Field(min_length=1)
+
 
 inventory = {
     "iphone-16-pro": 15,
@@ -8,90 +39,96 @@ inventory = {
     "airpods-pro": 0,
 }
 
-orders = {
+orders: dict[str, dict[str, object]] = {
     "12345": {
         "status": "shipped",
         "tracking_id": "TRACK001"
     }
 }
 
-shipments = {
+shipments: dict[str, dict[str, object]] = {
     "TRACK001": {
         "status": "in_transit",
         "estimated_delivery": "2026-11-29",
     }
 }
 
-tools: list[FunctionToolParam] = [
-    {
-        "type": "function",
-        "strict": False,
-        "name": "check_inventory",
-        "description": "Check available stock for a product.",
-        "parameters": {
-            "type": "object",
-            "properties": {
-                "product_id": {
-                    "type": "string",
-                    "description": "Product ID in lowercase kebab-case",
-                }
-            },
-            "required": ["product_id"],
-            "additionalProperties": False,
-        },
-    },
-    {
-        "type": "function",
-        "strict": False,
-        "name": "get_order",
-        "description": "Retrieve order information by order ID.",
-        "parameters": {
-            "type": "object",
-            "properties": {
-                "order_id": {"type": "string"}
-            },
-            "required": ["order_id"],
-            "additionalProperties": False,
-        },
-    },
-    {
-        "type": "function",
-        "strict": False,
-        "name": "track_shipment",
-        "description": "Track shipment using its tracking ID.",
-        "parameters": {
-            "type": "object",
-            "properties": {
-                "tracking_id": {"type": "string"}
-            },
-            "required": ["tracking_id"],
-            "additionalProperties": False,
-        },
-    },
-]
-
-
-def check_inventory(product_id: str) -> dict:
+def check_inventory(product_id: str) -> dict[str, object]:
     return {
         "product_id": product_id,
         "quantity": inventory.get(product_id, 0),
     }
 
-def get_order(order_id: str) -> dict:
+
+def get_order(order_id: str) -> dict[str, object]:
     return orders.get(
         order_id,
         {"error": "Order not found"},
     )
 
 
-def track_shipment(tracking_id: str) -> dict:
+def track_shipment(tracking_id: str) -> dict[str, object]:
     return shipments.get(
         tracking_id,
         {"error": "Shipment not found"},
     )
-    
-tool_registry: dict[str, Callable[..., dict]] = {
-    "check_inventory": check_inventory,
-    "get_order": get_order,
-    "track_shipment": track_shipment,
+
+
+tool_registry = {
+    tool.name: tool
+    for tool in (
+        Tool(
+            name="check_inventory",
+            description="Check available stock for a product.",
+            parameters={
+                "type": "object",
+                "properties": {
+                    "product_id": {
+                        "type": "string",
+                        "description": "Product ID in lowercase kebab-case",
+                    }
+                },
+                "required": ["product_id"],
+                "additionalProperties": False,
+            },
+            handler=check_inventory,
+        ),
+        Tool(
+            name="get_order",
+            description="Retrieve order information by order ID.",
+            parameters={
+                "type": "object",
+                "properties": {
+                    "order_id": {"type": "string"},
+                },
+                "required": ["order_id"],
+                "additionalProperties": False,
+            },
+            handler=get_order,
+        ),
+        Tool(
+            name="track_shipment",
+            description="Track shipment using its tracking ID.",
+            parameters={
+                "type": "object",
+                "properties": {
+                    "tracking_id": {"type": "string"},
+                },
+                "required": ["tracking_id"],
+                "additionalProperties": False,
+            },
+            handler=track_shipment,
+        ),
+        Tool(
+            name="search_policy",
+            description=(
+                "Search official customer support policies "
+                "about returns, refunds, shipping and warranty."
+            ),
+            parameters=PolicyArguments.model_json_schema(),
+            handler=search_policy,
+        ),
+    )
 }
+
+tools = [tool.definition() for tool in tool_registry.values()]
