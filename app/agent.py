@@ -4,7 +4,7 @@ from typing import cast
 
 from dotenv import load_dotenv
 from openai import AsyncOpenAI
-from openai.types.responses import ResponseInputItemParam, ResponseInputParam
+from openai.types.responses import ResponseInputItemParam
 
 from app.tools import tool_registry, tools
 
@@ -31,14 +31,27 @@ Rules:
 """
 
 
-async def run_agent(question: str) -> str:
-    history: ResponseInputParam = [{"role": "user", "content": question}]
-
+async def run_agent(
+    question: str,
+    history: list[ResponseInputItemParam] | None = None,
+) -> str:
+    conversation: list[ResponseInputItemParam] = (
+        history if history is not None else []
+    )
+    conversation.append(
+        cast(
+            ResponseInputItemParam,
+            {
+                "role": "user",
+                "content": question,
+            },
+        )
+    )
     for step in range(MAX_STEPS):
         response = await client.responses.create(
             model="deepseek-flash",
             instructions=SYSTEM_PROMPT,
-            input=history,
+            input=conversation,
             tools=tools,
             reasoning={"effort": "none"},
         )
@@ -50,8 +63,14 @@ async def run_agent(question: str) -> str:
             break
 
         # DeepSeek accepts the previous response items as input history.
-        history.extend(
-            cast(ResponseInputItemParam, item.to_dict(mode="json"))
+        conversation.extend(
+            cast(
+                ResponseInputItemParam,
+                item.model_dump(
+                    mode="json",
+                    exclude_none=True,
+                ),
+            )
             for item in response.output
         )
 
@@ -66,12 +85,15 @@ async def run_agent(question: str) -> str:
                 except (json.JSONDecodeError, TypeError):
                     result = {"error": f"Invalid arguments for {call.name}"}
 
-            history.append(
-                {
-                    "type": "function_call_output",
-                    "call_id": call.call_id,
-                    "output": json.dumps(result),
-                }
+            conversation.append(
+                cast(
+                    ResponseInputItemParam,
+                    {
+                        "type": "function_call_output",
+                        "call_id": call.call_id,
+                        "output": json.dumps(result),
+                    },
+                )
             )
 
     return "Please contact a customer support specialist."

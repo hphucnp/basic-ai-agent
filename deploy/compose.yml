@@ -1,4 +1,11 @@
 services:
+
+  redis:
+    image: valkey/valkey:latest
+    ports:
+      - "127.0.0.1:6380:6379"
+    volumes:
+      - redis_data:/data
   postgres:
     image: pgvector/pgvector:pg17
     environment:
@@ -11,4 +18,5 @@ services:
       - postgres_data:/var/lib/postgresql/data
 
 volumes:
+  redis_data:
   postgres_data:
