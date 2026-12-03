@@ -97,7 +97,7 @@ async def execute_agent(
                 result = {"error": f"Tool {call.name} not found"}
             else:
                 try:
-                    print(f"Step {step + 1}: {call.name}")
+                    logger.debug("Step %d: %s", step + 1, call.name)
                     result = await execute_tool(call.name, call.arguments)
                 except (json.JSONDecodeError, TypeError):
                     result = {"error": f"Invalid arguments for {call.name}"}

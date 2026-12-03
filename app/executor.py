@@ -41,6 +41,7 @@ async def request_refund(
     
 from enum import StrEnum
 
+
 class AgentStatus(StrEnum):
     RUNNING = "running"
     WAITING_APPROVAL = "waiting_approval"

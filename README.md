@@ -44,3 +44,13 @@ At the prompt, enter `How many units of A101 are in stock?` The sample data cont
 3. The model uses the result to answer. The script handles one question per run and allows up to four model calls.
 
 The agent code is in [`basic_ai_agent.py`](basic_ai_agent.py). You can edit the sample inventory in `check_stock` and the model and endpoint for each provider in `PROVIDERS`.
+
+## Evaluate the customer support agent
+
+The cases in [`evals/cases.json`](evals/cases.json) exercise the agent in `app/agent.py` with live DeepSeek responses. Set `DEEPSEEK_API_KEY` and `DATABASE_URL` in `.env`. The policy case uses PostgreSQL with pgvector. If the database still needs the sample policies, run `uv run -m scripts.ingest` first.
+
+```sh
+uv run -m scripts.evaluate_agent
+```
+
+Each case starts with empty history in memory. The runner compares the observed tools in order and checks for at least one accepted phrase from each expected fact group. It reports tool and fact results separately and exits with status `1` if any case fails.
