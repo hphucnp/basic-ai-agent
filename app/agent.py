@@ -1,3 +1,4 @@
+import asyncio
 import json
 import os
 from typing import cast
@@ -6,6 +7,8 @@ from dotenv import load_dotenv
 from openai import AsyncOpenAI
 from openai.types.responses import ResponseInputItemParam, ResponseInputParam
 
+from app.config import AGENT_TIMEOUT, MAX_STEPS
+from app.executor import execute_tool
 from app.tools import tool_registry, tools
 
 load_dotenv()
@@ -13,9 +16,9 @@ load_dotenv()
 client = AsyncOpenAI(
     api_key=os.environ["DEEPSEEK_API_KEY"],
     base_url="https://api.deepseek.com",
+    timeout=15,
+    max_retries=2,
 )
-
-MAX_STEPS = 10
 
 SYSTEM_PROMPT = """
 You are an e-commerce customer support agent.
@@ -30,8 +33,11 @@ Rules:
   ask for clarification or suggest contacting support.
 """
 
+async def run_agent(question, history):
+    async with asyncio.timeout(AGENT_TIMEOUT):
+        return await execute_agent(question, history)
 
-async def run_agent(
+async def execute_agent(
     question: str,
     history: ResponseInputParam | None = None,
 ) -> str | None:
@@ -46,7 +52,9 @@ async def run_agent(
             reasoning={"effort": "none"},
         )
 
-        function_calls = [item for item in response.output if item.type == "function_call"]
+        function_calls = [
+            item for item in response.output if item.type == "function_call"
+        ]
         if not function_calls:
             answer = response.output_text
             if not answer.strip():
@@ -73,7 +81,7 @@ async def run_agent(
             else:
                 try:
                     print(f"Step {step + 1}: {call.name}")
-                    result = tool.execute(call.arguments)
+                    result = await execute_tool(call.name, call.arguments)
                 except (json.JSONDecodeError, TypeError):
                     result = {"error": f"Invalid arguments for {call.name}"}
 
