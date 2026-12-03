@@ -1,6 +1,8 @@
 import asyncio
 import json
+import logging
 import os
+import time
 from typing import cast
 
 from dotenv import load_dotenv
@@ -11,6 +13,7 @@ from app.config import AGENT_TIMEOUT, MAX_STEPS
 from app.executor import execute_tool
 from app.tools import tool_registry, tools
 
+logger = logging.getLogger(__name__)
 load_dotenv()
 
 client = AsyncOpenAI(
@@ -44,12 +47,26 @@ async def execute_agent(
     conversation: ResponseInputParam = history if history is not None else []
     conversation.append({"role": "user", "content": question})
     for step in range(MAX_STEPS):
+        start_time = time.perf_counter()
         response = await client.responses.create(
             model="deepseek-flash",
             instructions=SYSTEM_PROMPT,
             input=conversation,
             tools=tools,
             reasoning={"effort": "none"},
+        )
+        
+        duration = time.perf_counter() - start_time
+        
+        logger.info(
+            "LLM completed",
+            extra={
+                "duration_seconds": duration,
+                "usage": (
+                    response.usage.model_dump()
+                    if response.usage else None
+                ),
+            },
         )
 
         function_calls = [

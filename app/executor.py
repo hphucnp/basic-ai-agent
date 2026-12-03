@@ -13,7 +13,7 @@ async def execute_tool(name: str, arguments: str) -> dict[str, object]:
     tool = tool_registry.get(name)
     if tool is None:
         logger.error(f"Tool {name} not found")
-        return {"error": f"Tool {name} not found"}
+        return {"error": "Unknown tool"}
 
     try:
         return await asyncio.wait_for(
@@ -31,3 +31,18 @@ async def execute_tool(name: str, arguments: str) -> dict[str, object]:
         )
 
         return {"error": "Tool temporarily unavailable"}
+    
+    
+async def request_refund(
+    order_id: str,
+    idempotency_key: str,
+):
+    ...
+    
+from enum import StrEnum
+
+class AgentStatus(StrEnum):
+    RUNNING = "running"
+    WAITING_APPROVAL = "waiting_approval"
+    COMPLETED = "completed"
+    FAILED = "failed"

@@ -1,4 +1,3 @@
-import json
 from collections.abc import Callable
 from dataclasses import dataclass
 
@@ -14,6 +13,9 @@ class Tool:
     description: str
     parameters: dict[str, object]
     handler: Callable[..., dict[str, object]]
+    schema: type[BaseModel]
+    read_only: bool = True
+    requires_approval: bool = False
 
     def definition(self) -> FunctionToolParam:
         return {
@@ -25,12 +27,28 @@ class Tool:
         }
 
     def execute(self, arguments: str) -> dict[str, object]:
-        return self.handler(**json.loads(arguments))
+        parsed_arguments = self.schema.model_validate_json(arguments)
+        return self.handler(**parsed_arguments.model_dump())
 
 
 class PolicyArguments(BaseModel):
     model_config = ConfigDict(extra="forbid")
     query: str = Field(min_length=1)
+
+
+class InventoryArguments(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    product_id: str = Field(min_length=1)
+
+
+class OrderArguments(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    order_id: str = Field(min_length=1)
+
+
+class ShipmentArguments(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    tracking_id: str = Field(min_length=1)
 
 
 inventory = {
@@ -92,6 +110,7 @@ tool_registry = {
                 "additionalProperties": False,
             },
             handler=check_inventory,
+            schema=InventoryArguments,
         ),
         Tool(
             name="get_order",
@@ -105,6 +124,7 @@ tool_registry = {
                 "additionalProperties": False,
             },
             handler=get_order,
+            schema=OrderArguments,
         ),
         Tool(
             name="track_shipment",
@@ -118,6 +138,7 @@ tool_registry = {
                 "additionalProperties": False,
             },
             handler=track_shipment,
+            schema=ShipmentArguments,
         ),
         Tool(
             name="search_policy",
@@ -127,6 +148,7 @@ tool_registry = {
             ),
             parameters=PolicyArguments.model_json_schema(),
             handler=search_policy,
+            schema=PolicyArguments,
         ),
     )
 }
