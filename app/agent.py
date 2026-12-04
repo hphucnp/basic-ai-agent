@@ -5,13 +5,12 @@ import os
 import time
 from typing import cast
 
+from config import AGENT_TIMEOUT, MAX_STEPS
 from dotenv import load_dotenv
+from executor import execute_tool
 from openai import AsyncOpenAI
 from openai.types.responses import ResponseInputItemParam, ResponseInputParam
-
-from app.config import AGENT_TIMEOUT, MAX_STEPS
-from app.executor import execute_tool
-from app.tools import tool_registry, tools
+from tools import tool_registry, tools
 
 logger = logging.getLogger(__name__)
 load_dotenv()

@@ -1,10 +1,9 @@
 import asyncio
 import logging
 
+from config import TOOL_TIMEOUT
 from pydantic import ValidationError
-
-from app.config import TOOL_TIMEOUT
-from app.tools import tool_registry
+from tools import tool_registry
 
 logger = logging.getLogger(__name__)
 

@@ -2,9 +2,8 @@ import os
 
 import psycopg
 from dotenv import load_dotenv
+from embeddings import embed_query
 from pgvector.psycopg import register_vector
-
-from app.embeddings import embed_query
 
 load_dotenv()
 

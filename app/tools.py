@@ -1,10 +1,9 @@
 from collections.abc import Callable
 from dataclasses import dataclass
 
+from knowledge_base import search_policy
 from openai.types.responses import FunctionToolParam
 from pydantic import BaseModel, ConfigDict, Field
-
-from app.knowledge_base import search_policy
 
 
 @dataclass(frozen=True)
